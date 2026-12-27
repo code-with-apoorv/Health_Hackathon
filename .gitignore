@@ -1,12 +1,15 @@
 node_modules/
 node_modules
+.env
+/dist
+dist
+venv
 .vscode
 .vs
 __pycache__
 *.mov
 .mp3
 .mp4
-HealthMenta_pic
 health
 ElevenLabs
 /video & audio/

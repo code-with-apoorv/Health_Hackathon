@@ -1,32 +1,34 @@
 import axios from "axios";
 import { useState } from "react";
-import React from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 const Login = () => {
-  const [mobileNumber, setMobileNumber] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const navigate = useNavigate(); // Use the standard hook for navigation.
 
-  const handleSubmit = (e : React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // 2. Use the API_URL variable for the request.
     axios
-      .post("http://localhost:3001/login", {
-        mobile_number: mobileNumber, // ✅ Fixing field name
+      .post(`${API_URL}/login`, {
+        email: email,
         password,
       })
-// In Login.tsx
       .then((res) => {
-        console.log("Server Response:", res.data);
-
         if (res.data.message === "Login successful" && res.data.user) {
-          // Store user data AND token
           localStorage.setItem("user", JSON.stringify(res.data.user));
-          localStorage.setItem("token", res.data.token); // 🚀 Add this line
-          navigate("/Health-Menta");
-          window.location.reload();
+          localStorage.setItem("token", res.data.token);
+          
+          // Notify other components (like the NavBar) of the login.
+          window.dispatchEvent(new Event("storage"));
+
+          // Use navigate() for a seamless SPA redirect.
+          navigate("/");
         } else {
           setError(res.data.message || "Login failed. Please check your credentials.");
         }
@@ -43,14 +45,14 @@ const Login = () => {
         <h2 className="text-white text-2xl font-semibold">Health Mentá</h2>
         <form onSubmit={handleSubmit} className="mt-6">
           <div className="mb-4 text-left">
-            <label className="block text-white font-bold">Mobile Number</label>
+            <label className="block text-white font-bold">Email Address</label>
             <input
-              type="tel"
-              id="mobile"
-              placeholder="Enter Mobile Number"
-              name="mobile"
+              type="email"
+              id="email"
+              placeholder="Enter Email Address"
+              name="email"
               required
-              onChange={(e) => setMobileNumber(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
             />
           </div>
@@ -79,11 +81,11 @@ const Login = () => {
           </button>
           <div className="mt-4 text-sm">
             <span className="text-white">
-              Don't have an account? <Link to="/Health-Menta/register" className="underline">Sign up</Link>
+              Don't have an account? <Link to="/register" className="underline">Sign up</Link>
             </span>
           </div>
           <div className="mt-2 text-sm">
-            <Link to="#" className="text-white underline">Forgot Password?</Link>
+            <Link to="/forgot-password" className="text-white underline">Forgot Password?</Link>
           </div>
         </form>
       </div>

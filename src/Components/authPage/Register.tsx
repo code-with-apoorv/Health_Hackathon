@@ -1,10 +1,12 @@
 import axios from "axios";
 import { useState } from "react";
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
+// Use the environment variable for the API URL
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 const Register = () => {
-  const [mobileNumber, setMobileNumber] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
@@ -12,44 +14,52 @@ const Register = () => {
   const [medicalHistory, setMedicalHistory] = useState("");
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
-  const [error, setError] = useState(""); // State to store error messages
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    axios.post("http://localhost:3001/register", {
-      mobile_number: mobileNumber, // Make sure the key matches the backend expectation
+  
+    if (!sex) {
+      setError("Please select a value for Sex.");
+      return;
+    }
+
+    const numericAge = parseInt(age, 10);
+    const numericHeight = parseInt(height, 10);
+    const numericWeight = parseInt(weight, 10);
+
+    if (isNaN(numericAge) || isNaN(numericHeight) || isNaN(numericWeight)) {
+      setError("Age, height, and weight must be valid numbers.");
+      return;
+    }
+
+    const registrationData = {
+      email,
       password,
       name,
-      age,
+      age: numericAge,
       sex,
-      medical_history: medicalHistory,
-      height,
-      weight,
-    })
+      medical_history: medicalHistory ? medicalHistory.split(',').map(item => item.trim()) : [],
+      height: numericHeight,
+      weight: numericWeight,
+    };
 
-      .then((res) => {
-        if (res.data === "User already exists") {
-          setError("User with this mobile number already exists."); // Specific error for existing user
-        } else {
-          navigate("/Health-Menta/"); // Navigate on success
-        }
-      })
-      .catch((err) => {
-        // More detailed error handling
-        if (err.response) {
-          // The request was made and the server responded with a status code
-          // that falls out of the range of 2xx
-          setError(`Failed to register: ${err.response.data.message || err.response.statusText}`);
-        } else if (err.request) {
-          // The request was made but no response was received
-          setError("No response from the server. Check your network connection.");
-        } else {
-          // Something happened in setting up the request that triggered an Error
-          setError("Error setting up your registration request.");
-        }
-        console.error("Registration error:", err);
-      });
+    try {
+      const response = await axios.post(`${API_URL}/register`, registrationData);
+      
+      if (response.status === 201) {
+        navigate("/login");
+      }
+      
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      if (error.response?.data?.message) {
+        setError(`Server Error: ${error.response.data.message}`);
+      } else {
+        setError("An unknown error occurred during registration.");
+      }
+    }
   };
 
   return (
@@ -57,9 +67,8 @@ const Register = () => {
       <div className="bg-blue-600 p-10 rounded-2xl shadow-lg text-center w-96">
         <h2 className="text-white text-2xl font-semibold">Health Mentá</h2>
         <form onSubmit={handleSubmit} className="mt-6">
-          {/* Error Display */}
           {error && (
-            <div className="mb-4 text-sm text-red-600">
+            <div className="mb-4 text-sm font-bold text-red-300 bg-red-800 p-2 rounded">
               {error}
             </div>
           )}
@@ -78,17 +87,17 @@ const Register = () => {
             />
           </div>
 
-          {/* Mobile Number */}
+          {/* Email Address */}
           <div className="mb-4 text-left">
-            <label className="block text-white font-bold">Mobile Number</label>
+            <label className="block text-white font-bold">Email Address</label>
             <input
-              type="tel"
-              name="mobileNumber"
-              placeholder="Enter Mobile Number"
+              type="email"
+              name="email"
+              placeholder="Enter Email Address"
               required
               className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
-              onChange={(e) => setMobileNumber(e.target.value)}
-              value={mobileNumber}
+              onChange={(e) => setEmail(e.target.value)}
+              value={email}
             />
           </div>
 
@@ -113,7 +122,7 @@ const Register = () => {
               <input
                 type="number"
                 name="age"
-                placeholder="Enter Age"
+                placeholder="Age"
                 min="1"
                 required
                 className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
@@ -145,7 +154,7 @@ const Register = () => {
               <input
                 type="number"
                 name="height"
-                placeholder="Enter Height"
+                placeholder="Height"
                 min="0"
                 required
                 className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
@@ -158,7 +167,7 @@ const Register = () => {
               <input
                 type="number"
                 name="weight"
-                placeholder="Enter Weight"
+                placeholder="Weight"
                 min="0"
                 required
                 className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
@@ -173,7 +182,7 @@ const Register = () => {
             <label className="block text-white font-bold">Medical History</label>
             <textarea
               name="medicalHistory"
-              placeholder="Like allergies, chronic diseases, etc."
+              placeholder="e.g., allergies, chronic diseases"
               rows={2}
               className="w-full mt-2 p-2 border border-white bg-white rounded-md text-black"
               onChange={(e) => setMedicalHistory(e.target.value)}
@@ -188,6 +197,11 @@ const Register = () => {
           >
             Create Account
           </button>
+          <div className="mt-4 text-sm">
+            <span className="text-white">
+              Already have an account? <Link to="/login" className="underline">Log in</Link>
+            </span>
+          </div>
         </form>
       </div>
     </div>
